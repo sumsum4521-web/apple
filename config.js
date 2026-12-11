@@ -1,0 +1,12 @@
+/* ===== 애플 설정 파일 =====
+   Firebase에서 복사한 설정값을 아래 { } 안에 붙여 넣으세요. */
+window.APPLE_FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCmSHOI-M4Uz86XX4-cJ2FvOwzH41C7-70",
+  authDomain: "apple-family-c1f86.firebaseapp.com",
+  projectId: "apple-family-c1f86",
+  storageBucket: "pple-family-c1f86.firebasestorage.app",
+  messagingSenderId: "209674545673",
+  appId: "1:209674545673:web:b7ca7c9c833c4298de26d8"
+};
+/* 관리자 아이디 (이 아이디로 가입한 사람만 관리자 모드를 볼 수 있어요) */
+window.APPLE_ADMIN_ID = "chaea1015";
