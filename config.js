@@ -4,7 +4,7 @@ window.APPLE_FIREBASE_CONFIG = {
   apiKey: "AIzaSyCmSHOI-M4Uz86XX4-cJ2FvOwzH41C7-70",
   authDomain: "apple-family-c1f86.firebaseapp.com",
   projectId: "apple-family-c1f86",
-  storageBucket: "pple-family-c1f86.firebasestorage.app",
+  storageBucket: "apple-family-c1f86.firebasestorage.app",
   messagingSenderId: "209674545673",
   appId: "1:209674545673:web:b7ca7c9c833c4298de26d8"
 };
