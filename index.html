@@ -2280,7 +2280,7 @@ async function admShow(){adm.classList.add('on');const body=$('#admBody');body.i
     $('#admPath').textContent='가족 목록';
     body.innerHTML=users.length?users.map(x=>`<button class="aRow" data-u="${esc(x.id)}"><b></b><small></small></button>`).join(''):'<p class="aEmpty">아직 아이디를 만든 가족이 없어요. 공유 링크로 들어와서 아이디를 만들면 여기에 보여요.</p>';
     body.querySelectorAll('.aRow').forEach((el,i)=>{const x=users[i],nm=ps[x.id]&&ps[x.id].name;el.querySelector('b').textContent=(x.nick||'이름 없음')+(x.id===uid?' (나)':'');el.querySelector('small').textContent=(nm?'Claude 계정: '+nm+' · ':'')+'대화 '+(x.chatCount||0)+'개 · 마지막 접속 '+fmt(x.lastSeen);el.onclick=()=>admUser(x)});
-  }catch(e){body.innerHTML='<p class="aEmpty">목록을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>'}}
+  }catch(e){body.innerHTML=e&&e.code==='permission-denied'?'<p class="aEmpty">🔒 Firebase 보안 규칙이 이 계정을 관리자로 알아보지 못했어요.<br>Firebase 콘솔 → Firestore Database → 규칙 탭에 새 규칙을 붙여 넣고 [게시]를 눌러 주세요. (설치방법.md 4번)</p>':'<p class="aEmpty">목록을 불러오지 못했어요. 인터넷 연결을 확인하고 잠시 뒤 다시 열어 주세요.</p>'}}
 async function admUser(x){const body=$('#admBody');$('#admPath').textContent=(x.nick||'이름 없음')+'의 기록';body.innerHTML='<p class="aEmpty">불러오는 중…</p>';
   try{const snap=await db.collection('fam/'+x.id+'/items').get();const items=snap.docs.map(s=>s.data()).filter(v=>v&&v.kind);
     const mem=items.find(v=>v.kind==='mem'),cs=items.filter(v=>v.kind==='chat').sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
