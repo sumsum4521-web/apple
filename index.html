@@ -193,6 +193,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 <aside class="stage" aria-label="게임 무대">
   <div class="stHead">
     <h3 id="stTitle">게임 무대</h3>
+    <button class="sb" id="pop">새 창</button>
     <button class="sb" id="reload">다시 시작</button>
     <button class="sb" id="dl">HTML 저장</button>
     <button class="sb" id="copy">코드 복사</button>
@@ -366,9 +367,9 @@ function RT(CFG,E){
   let fl=0;function flash(){fl=.25}
   function hearts(){hp.textContent=CFG.easy?'':'❤️'.repeat(Math.max(0,G.lives))}
   function show(t,p,b){ov.querySelector('h1').textContent=t;ov.querySelector('p').textContent=p;ov.querySelector('button').textContent=b;ov.style.display='grid'}
-  function rs(){const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0)}
+  function rs(){const d=Math.min(2,devicePixelRatio||1);W=innerWidth||document.documentElement.clientWidth||400;H=innerHeight||document.documentElement.clientHeight||600;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0)}
   function start(){G.score=0;G.lives=3;G.t=0;G.keys={};G.level=1;G.sp=CFG.speed;G.noLevel=false;bn=null;sc.textContent='점수 0';inf.textContent='';hearts();g=E(G);g.init&&g.init();state='play';ov.style.display='none'}
-  addEventListener('resize',rs);rs();
+  addEventListener('resize',rs);rs();setTimeout(rs,150);setTimeout(rs,700);
   document.getElementById('go').addEventListener('click',start);
   let sx=0,sy=0;
   const pu=e=>G.ptrs.delete(e.pointerId);['pointerup','pointercancel','pointerleave'].forEach(t=>c.addEventListener(t,pu));
@@ -1646,6 +1647,7 @@ function askReply(text,T,ctx){
     if(no)return R(ctx,pick([`그렇구나! 언젠가 기회가 생기면 좋겠다 😊 그럼 너는 뭘 제일 좋아해?`,`괜찮아! 그럼 다른 거 알아볼까? "○○가 뭐야?"라고 물어봐 줘!`]),'알겠어요. 다른 것도 물어보세요.');
     if(T.length>1&&!/[?？]/.test(T))return R(ctx,pick([`오, 그렇구나! 좋은 생각이다 ✨ 또 궁금한 거 있어?`,`그렇게 생각하는구나! 😊 나도 하나 배웠어.`]),'그렇군요!');
   }
+  if(a.kind==='wish'){if(T.length>=1&&!/[?？]/.test(text))return R(ctx,pick(['와, 정말 재밌겠다! 😆 상상만 해도 신나. 그 상상으로 나랑 이야기 만들어 볼래? "이야기 같이 쓰자"라고 해 봐!','좋은 생각이다! ✨ 꼭 그런 날이 오면 좋겠다. 그때 나한테도 이야기해 줘!']),'멋진 생각이에요! 꼭 그렇게 되면 좋겠네요.')}
   if(a.kind==='fact'){
     if(yes)return R(ctx,pick(['역시 똑똑하다! 🤓 그럼 이건 알아? 궁금한 거 아무거나 "○○가 뭐야?"라고 물어봐!','오, 벌써 알고 있었구나! 대단해 ✨']),'잘 알고 계시네요!');
     if(no)return R(ctx,pick(['헤헤, 이제 알았지? 😆 친구한테도 알려 줘!','신기하지? 나도 처음 알았을 때 깜짝 놀랐어!']),'신기하죠?');
@@ -1745,6 +1747,8 @@ const WHY=[
 ];
 function careRoute(text,T,ctx){
   const m=ctx.mem;
+  /* 나는 누구야? */
+  if(/^(난|나는|내가|나)(뭐야|누구야|누구|뭐지|누구게|누구일까)/.test(T)){const u=U(ctx);return u?R(ctx,`너는 ${jo(u,'이야')}! 나랑 이야기하는 소중한 친구지 🍎💕`,`${jo(u,'이에요')}. 저와 이야기하는 소중한 친구예요.`):R(ctx,'너는 나랑 이야기하는 소중한 친구야! 🍎 "내 이름은 ○○야"라고 알려 주면 꼭 기억할게.','저와 이야기하는 소중한 친구예요. "내 이름은 ○○야"라고 알려 주시면 기억할게요.')}
   /* 아플 때: 진단하지 않고, 어른께 알리도록 안내해요 */
   if(/^(너|넌|애플)(도|는|은)?(아파|아프|아퍼|안아파)/.test(T))return R(ctx,'나는 안 아파! 사과라서 늘 싱싱해 🍎✨ 걱정해 줘서 고마워. 너는 괜찮아?','저는 아프지 않아요. 걱정해 주셔서 고마워요.');
   if(/아파(?!트)|아프(?!리카)|아퍼|열나|열이나|다쳤|다침|다쳐|피가|피나|피흘|토할|토했|어지러|기침|콧물|넘어졌|넘어져|베였|부딪|데었|화상|삐었|멍들|부러졌/.test(T)&&!/뭐야|뭐예요|이란|왜빨|무슨색|어떻게생/.test(T)&&!/안아파|안아프|아프지않/.test(T)&&!/^(너|넌|애플)/.test(T)){
@@ -1788,7 +1792,7 @@ const TOPICS=[
  [/그림|색칠|그리기/,['그림 그리는 거 좋아해? 🎨 어떤 그림 그렸는지 궁금해! 나도 원래 손그림으로 태어났어 🍎'],['그림 좋죠. 어떤 그림을 그리셨어요?']],
  [/강아지|고양이|햄스터|토끼|동물|펭귄|공룡/,['동물 이야기 너무 좋아! 🐾 그 동물의 어떤 점이 제일 좋아?','우와, 나도 동물 친구들 정말 좋아해! 그 동물로 게임 만들어 줄까? 🎮'],['동물 이야기네요. 그 동물로 게임을 만들어 드릴까요?']],
  [/배고|밥|간식|먹고싶|맛있/,['배고파? 🍙 맛있는 거 먹고 오면 더 신나게 놀 수 있어! 나는 햇빛이랑 물을 먹고 자라 🌞💧','맛있는 거 이야기하니까 나도 배고파진다 😋 뭐 먹고 싶어?'],['맛있는 거 드시고 오세요. 저는 햇빛이랑 물이면 충분해요 🌞']],
- [/엄마|아빠|가족|동생|언니|오빠|누나|형/,['가족 이야기구나 💕 가족이랑 같이 하면 제일 재밌는 게 뭐야?','가족은 정말 소중해! 오늘 가족이랑 뭐 했어?'],['가족 이야기네요. 오늘은 가족과 무엇을 하셨어요?']],
+ [/엄마|아빠|가족|동생|언니|오빠|누나|^형|형아|우리형|형이랑|형한테|형은|형이/,['가족 이야기구나 💕 가족이랑 같이 하면 제일 재밌는 게 뭐야?','가족은 정말 소중해! 오늘 가족이랑 뭐 했어?'],['가족 이야기네요. 오늘은 가족과 무엇을 하셨어요?']],
  [/날씨|비와|눈와|더워|추워/,['나는 창문이 없어서 날씨를 볼 수가 없어 🙈 밖은 어때? 더우면 물 많이 마시고, 추우면 따뜻하게 입어!'],['저는 날씨를 볼 수 없어요. 밖은 어떤가요?']],
  [/유튜브|영상|만화/,['어떤 만화 좋아해? 📺 너무 오래 보면 눈이 피곤하니까 중간중간 쉬어 주기!'],['어떤 영상을 즐겨 보세요?']],
  [/잘자|졸려|자야|잠와|피곤/,['졸리구나 😴 푹 자고 내일 또 놀자! 좋은 꿈 꿔 🌙','피곤할 땐 쉬는 게 최고야. 잘 자 ✨'],['푹 쉬세요. 좋은 꿈 꾸세요 🌙']]
@@ -1865,6 +1869,17 @@ function reply(text,ctx){
   if(/기뻐|신나|행복|좋은일|기분좋/.test(T))return R(ctx,'우와, 기분 좋은 일이 있었구나! 🎉 나도 덩달아 신나! 무슨 일인지 들려줘!','좋은 일이 있으셨군요! 무슨 일이었어요?');
   if(/기분어때|잘지내|잘있었|괜찮아\?/.test(T))return R(ctx,'나는 오늘도 햇빛 받아서 반짝반짝 기분 최고야! ☀️ 너는 오늘 기분 어때?','저는 좋아요. 오늘 기분은 어떠세요?');
 
+
+  /* 맞장구 */
+  if(/^(그렇구나|그렇군|그렇군요|그렇구만|아하|오호|아~|그래|그래요|알겠어|알겠어요|오케이|ok|okay|ㅇㅋ|헐|대박|우와|와|오|웅|ㅇㅇ|넹|네넹)[!.~?ㅋㅎ]*$/i.test(T))return R(ctx,pick(['맞아! 😊 또 궁금한 거 있어?','헤헤 ✨ 그럼 이제 뭐 할까? 게임, 퀴즈, 이야기, 날씨 다 돼!','응응! 다른 것도 물어봐 줘 🍎','신기하지? 나도 이런 이야기 정말 좋아 💕']),pick(['네! 또 궁금한 게 있으시면 물어보세요.','그럼 이제 무엇을 해 볼까요? 게임, 퀴즈, 이야기, 날씨 모두 할 수 있어요.','좋아요. 다른 이야기도 나눠 봐요.']));
+  /* 인형뽑기 */
+  if(/인형뽑기|뽑기하고|뽑기하러/.test(T))return R(ctx,'인형뽑기 재밌지! 🧸 나는 진짜 인형뽑기 기계는 못 만들지만, 비슷한 "곰돌이 받기 게임"은 만들 수 있어. "곰 인형 받기 게임 만들어줘"라고 해 봐!','인형뽑기 좋죠! 비슷한 "곰돌이 받기 게임"을 만들어 드릴 수 있어요. "곰 인형 받기 게임 만들어줘"라고 해 보세요.');
+  /* 소원: ~면 좋겠어 */
+  {const w=text.trim().match(/^(.*?)(으면|면)\s*좋겠/);if(w&&w[1].length>=2&&!/게임|이야기|퀴즈/.test(T)){lastAsk={topic:w[1],kind:'wish'};const ph=w[1]+w[2];
+    return R(ctx,pick([`${ph} 정말 좋겠다! ✨ 상상만 해도 신나. 만약 진짜 그렇게 되면 제일 먼저 뭐 할 거야?`,`우와, ${ph} 최고겠다! 😆 그럼 뭐부터 하고 싶어?`]),`${ph} 정말 좋겠네요. 그렇게 되면 무엇을 제일 먼저 하고 싶으세요?`)}}
+  /* 하고 싶은 것: ~하고 싶다 */
+  {const w=text.trim().match(/^(.{1,14}?)\s*(하고|가고|먹고|보고|놀고|타고|만나고|사고|갖고)\s*싶(다|어|어요|네|당)[!.~ㅠㅜ]*$/);if(w&&!/게임|이야기|퀴즈|끝말/.test(T)){lastAsk={topic:w[1],kind:'wish'};
+    return R(ctx,pick([`${w[1]}! 나도 같이 ${w[2]} 싶다 😆 ${jo(w[1],'이가')} 왜 좋아?`,`오, ${w[1]}! 좋겠다 ✨ 언제 ${w[2].replace(/고$/,'')}고 싶어?`]),`${w[1]}, 좋네요! 왜 ${jo(w[1],'이가')} 좋으세요?`)}}
   {const cf=chatFact(text,T,ctx);if(cf)return cf}
   for(const [re,kid,basic] of TOPICS)if(re.test(T))return R(ctx,pick(kid),basic&&pick(basic));
 
@@ -2016,7 +2031,7 @@ async function weatherReply(q){
     else lines.push(`${ic} ${q.city} ${dn} 날씨: ${nm}\n최고 ${hi}°C / 최저 ${lo2}°C${pp!=null?`, 비나 눈 올 확률 ${pp}%`:''}`);
     if(a&&a.current&&i===0)lines.push(`미세먼지 ${dustGrade(a.current.pm10,false)} · 초미세먼지 ${dustGrade(a.current.pm2_5,true)}`);
     const tips=[clothTip(Math.round((hi+lo2)/2))];
-    if(rain)tips.push('우산을 꼭 챙겨요 ☂️');else if(q.umb)tips.push(pp!=null&&pp>=30?'혹시 모르니 작은 우산을 챙기면 좋아요 🌂':'우산은 안 챙겨도 될 것 같아요 😊');if(snow)tips.push('길이 미끄러우니 천천히 걸어요 ⛄');if(storm)tips.push('천둥 번개가 칠 땐 건물 안에 있어요 ⚡');
+    if(rain)tips.push('우산을 꼭 챙겨요 ☂️');else if(pp!=null&&pp>=40)tips.push('비나 눈이 올 수도 있으니 작은 우산을 챙기면 좋아요 🌂');else if(q.umb)tips.push(pp!=null&&pp>=30?'혹시 모르니 작은 우산을 챙기면 좋아요 🌂':'우산은 안 챙겨도 될 것 같아요 😊');if(snow)tips.push('길이 미끄러우니 천천히 걸어요 ⛄');if(storm)tips.push('천둥 번개가 칠 땐 건물 안에 있어요 ⚡');
     if(a&&a.current&&i===0&&(a.current.pm10>80||a.current.pm2_5>35))tips.push('먼지가 많으니 마스크를 쓰고 바깥 놀이는 줄여요 😷');
     return say(`${lines.join('\n')}\n\n👉 ${tips.join(' ')}\n\n(다른 도시는 "부산 날씨", 내일은 "내일 날씨"라고 물어봐! 날씨 정보: Open-Meteo)`,`${lines.join('\n')}\n\n${tips.join(' ')}\n\n(날씨 정보: Open-Meteo)`)
   }catch(e){return say('앗, 지금은 날씨를 가져오지 못했어 🌧️ 인터넷이 연결되어 있는지 확인하고 조금 뒤에 다시 물어봐 줄래?','지금은 날씨 정보를 가져오지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.')}}
@@ -2195,6 +2210,7 @@ $('#openSide').addEventListener('click',()=>$('#app').classList.add('sideOpen'))
 $('#closeSide').addEventListener('click',closeSide);$('#scrim').addEventListener('click',closeSide);
 $('#showGame').addEventListener('click',()=>{const c=docs[cur.chatId];const m=lastGame(c);if(m)openGame(m)});
 $('#closeGame').addEventListener('click',()=>$('#app').classList.remove('game'));
+$('#pop').addEventListener('click',()=>{const code=$('#frame').dataset.code;if(!code)return;const w=window.open(URL.createObjectURL(new Blob([code],{type:'text/html'})),'_blank');if(!w)toast('새 창을 열 수 없어요. 팝업 차단을 확인해 주세요')});
 $('#reload').addEventListener('click',()=>{const f=$('#frame');f.srcdoc=f.dataset.code+' '});
 $('#copy').addEventListener('click',()=>navigator.clipboard.writeText($('#frame').dataset.code||'').then(()=>toast('코드를 복사했어요'),()=>toast('복사가 안 됐어요')));
 $('#dl').addEventListener('click',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([$('#frame').dataset.code||''],{type:'text/html'}));a.download=(cfg.nameEn||'apple').toLowerCase().replace(/\s+/g,'-')+'-game.html';document.body.appendChild(a);a.click();a.remove()});
