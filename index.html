@@ -1932,11 +1932,48 @@ async function send(text){
   if(!c||cur.view==='proj'){c={id:'c_'+uid6(),kind:'chat',title:text.slice(0,24),projId:cur.view==='proj'?cur.projId:(cur.projId||null),msgs:[],createdAt:Date.now()};cur={view:'chat',chatId:c.id,projId:c.projId}}
   c.msgs.push({role:'user',content:text,ts:Date.now()});save(c);busy=true;$('#sendBtn').disabled=true;render();
   const el=msgEl({role:'assistant',content:''});el.querySelector('.txt').classList.add('typing');$('#log').appendChild(el);$('#thread').scrollTop=1e9;
-  let msg;try{msg=offline(c,text)}catch(e){msg={content:'앗, 잠깐 헷갈렸어! 다시 말해 줄래? 🍎'}}
-  await sleep(450+Math.random()*400);
+  let msg;const wq=weatherIntent(text);
+  if(wq){msg={content:await weatherReply(wq)}}
+  else{try{msg=offline(c,text)}catch(e){msg={content:'앗, 잠깐 헷갈렸어! 다시 말해 줄래? 🍎'}}
+  await sleep(450+Math.random()*400)}
   msg.role='assistant';msg.ts=Date.now();c.msgs.push(msg);if(c.msgs.length>400)c.msgs=c.msgs.slice(-400);
   save(c);touch();busy=false;$('#sendBtn').disabled=false;render();if(msg.game)openGame(msg);inp.focus();
 }
+
+/* ---------- 날씨 (Open-Meteo: 키 없이 쓰는 무료 날씨 서비스) ----------
+   "날씨 어때?", "내일 부산 날씨", "우산 챙겨야 해?", "미세먼지 어때?"에 대답해요.
+   기본 도시는 config.js의 APPLE_CITY (없으면 서울). 위치 정보(GPS)는 쓰지 않아요. */
+const CITY={서울:[37.5665,126.978],부산:[35.1796,129.0756],인천:[37.4563,126.7052],대구:[35.8714,128.6014],대전:[36.3504,127.3845],광주:[35.1595,126.8526],울산:[35.5384,129.3114],세종:[36.48,127.289],수원:[37.2636,127.0286],성남:[37.42,127.1265],고양:[37.6584,126.832],용인:[37.2411,127.1776],김포:[37.6152,126.7156],파주:[37.76,126.78],춘천:[37.8813,127.7298],원주:[37.3422,127.9202],강릉:[37.7519,128.8761],속초:[38.207,128.5918],평창:[37.37,128.39],청주:[36.6424,127.489],천안:[36.8151,127.1139],전주:[35.8242,127.148],목포:[34.8118,126.3922],여수:[34.7604,127.6622],포항:[36.019,129.3435],경주:[35.8562,129.2247],안동:[36.5684,128.7294],창원:[35.2279,128.6811],제주:[33.4996,126.5312],서귀포:[33.2541,126.56],도쿄:[35.6762,139.6503],오사카:[34.6937,135.5023],베이징:[39.9042,116.4074],뉴욕:[40.7128,-74.006],런던:[51.5074,-0.1278],파리:[48.8566,2.3522],시드니:[-33.8688,151.2093]};
+const WCODE=c=>c===0?['☀️','맑음']:c<=2?['🌤️','구름 조금']:c===3?['☁️','흐림']:c<=48?['🌫️','안개']:c<=57?['🌦️','이슬비']:c<=67?['🌧️','비']:c<=77?['❄️','눈']:c<=82?['🌧️','소나기']:c<=86?['🌨️','눈 소나기']:['⛈️','천둥 번개'];
+function weatherIntent(text){
+  const T=text.replace(/\s+/g,'');
+  const ask=/날씨|기온|온도|몇도|우산|미세먼지|초미세/.test(T)||(/비|눈/.test(T)&&/와\?|와$|오니|올까|오나|내려|오려나|온대|오는지|와요/.test(T))||/추워\?|더워\?|추울까|더울까|추워요|더워요|춥나|덥나/.test(T);
+  if(!ask||/뭐야|뜻|이란|란뭐/.test(T))return null;
+  let city=null;for(const k in CITY)if(T.includes(k)){city=k;break}
+  if(!city&&/제주도/.test(T))city='제주';
+  const day=/모레/.test(T)?2:/내일/.test(T)?1:0;
+  return{city:city||(window.APPLE_CITY&&CITY[window.APPLE_CITY]?window.APPLE_CITY:'서울'),day,dust:/미세먼지|초미세|먼지/.test(T),umb:/우산/.test(T)}}
+function dustGrade(v,fine){const s=fine?[15,35,75]:[30,80,150];return v<=s[0]?'좋음 😊':v<=s[1]?'보통 🙂':v<=s[2]?'나쁨 😷':'매우 나쁨 🚫'}
+function clothTip(t){return t<=0?'두꺼운 패딩, 장갑, 목도리를 챙겨요 🧤':t<=8?'코트나 두꺼운 외투를 입어요 🧥':t<=15?'가벼운 외투를 챙겨요':t<=22?'긴소매 옷이 좋아요 👕':t<=28?'반소매 옷이 좋아요. 물도 자주 마셔요 💧':'아주 더워요! 그늘에서 쉬고 물을 자주 마셔요 🥵'}
+async function weatherReply(q){
+  const [la,lo]=CITY[q.city],kr=lo>124&&lo<132&&la>33&&la<39;
+  const u='https://api.open-meteo.com/v1/forecast?latitude='+la+'&longitude='+lo+'&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone='+(kr?'Asia%2FSeoul':'auto')+'&forecast_days=3';
+  const aq='https://air-quality-api.open-meteo.com/v1/air-quality?latitude='+la+'&longitude='+lo+'&current=pm10,pm2_5';
+  const get=(url)=>Promise.race([fetch(url).then(r=>{if(!r.ok)throw 0;return r.json()}),new Promise((_,j)=>setTimeout(()=>j(0),8000))]);
+  try{
+    const [w,a]=await Promise.all([get(u),q.dust||kr?get(aq).catch(()=>null):Promise.resolve(null)]);
+    const d=w.daily,i=q.day,dn=['오늘','내일','모레'][i];
+    const [ic,nm]=WCODE(i===0?w.current.weather_code:d.weather_code[i]),hi=Math.round(d.temperature_2m_max[i]),lo2=Math.round(d.temperature_2m_min[i]),pp=d.precipitation_probability_max[i];
+    const wc=d.weather_code[i],rain=(pp!=null&&pp>=60)||(wc>=51&&wc<=67)||(wc>=80&&wc<=82),snow=(wc>=71&&wc<=77)||wc===85||wc===86,storm=wc>=95;
+    const lines=[];
+    if(i===0){const t=Math.round(w.current.temperature_2m),f=Math.round(w.current.apparent_temperature);lines.push(`${ic} ${q.city} 지금 날씨: ${nm}, ${t}°C${Math.abs(f-t)>=2?` (체감 ${f}°C)`:''}`);lines.push(`오늘 최고 ${hi}°C / 최저 ${lo2}°C${pp!=null?`, 비나 눈 올 확률 ${pp}%`:''}`)}
+    else lines.push(`${ic} ${q.city} ${dn} 날씨: ${nm}\n최고 ${hi}°C / 최저 ${lo2}°C${pp!=null?`, 비나 눈 올 확률 ${pp}%`:''}`);
+    if(a&&a.current&&i===0)lines.push(`미세먼지 ${dustGrade(a.current.pm10,false)} · 초미세먼지 ${dustGrade(a.current.pm2_5,true)}`);
+    const tips=[clothTip(Math.round((hi+lo2)/2))];
+    if(rain)tips.push('우산을 꼭 챙겨요 ☂️');else if(q.umb)tips.push(pp!=null&&pp>=30?'혹시 모르니 작은 우산을 챙기면 좋아요 🌂':'우산은 안 챙겨도 될 것 같아요 😊');if(snow)tips.push('길이 미끄러우니 천천히 걸어요 ⛄');if(storm)tips.push('천둥 번개가 칠 땐 건물 안에 있어요 ⚡');
+    if(a&&a.current&&i===0&&(a.current.pm10>80||a.current.pm2_5>35))tips.push('먼지가 많으니 마스크를 쓰고 바깥 놀이는 줄여요 😷');
+    return say(`${lines.join('\n')}\n\n👉 ${tips.join(' ')}\n\n(다른 도시는 "부산 날씨", 내일은 "내일 날씨"라고 물어봐! 날씨 정보: Open-Meteo)`,`${lines.join('\n')}\n\n${tips.join(' ')}\n\n(날씨 정보: Open-Meteo)`)
+  }catch(e){return say('앗, 지금은 날씨를 가져오지 못했어 🌧️ 인터넷이 연결되어 있는지 확인하고 조금 뒤에 다시 물어봐 줄래?','지금은 날씨 정보를 가져오지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.')}}
 
 /* ---------- AI 없이 하는 놀이 ---------- */
 const memDoc=()=>docs.mem||{id:'mem',kind:'mem',userName:'',likes:[],facts:[],createdAt:Date.now()};
