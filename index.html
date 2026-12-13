@@ -1748,7 +1748,7 @@ const WHY=[
 function careRoute(text,T,ctx){
   const m=ctx.mem;
   /* 나는 누구야? */
-  if(/^(난|나는|내가|나)(뭐야|누구야|누구|뭐지|누구게|누구일까)/.test(T)){const u=U(ctx);return u?R(ctx,`너는 ${jo(u,'이야')}! 나랑 이야기하는 소중한 친구지 🍎💕`,`${jo(u,'이에요')}. 저와 이야기하는 소중한 친구예요.`):R(ctx,'너는 나랑 이야기하는 소중한 친구야! 🍎 "내 이름은 ○○야"라고 알려 주면 꼭 기억할게.','저와 이야기하는 소중한 친구예요. "내 이름은 ○○야"라고 알려 주시면 기억할게요.')}
+  if(/^(난|나는|내가|나)(뭐야|누구야|누구|뭐지|누구게|누구일까)/.test(T)){const u=U(ctx);return u?R(ctx,`너는 ${jo(u,'이야')}! 나랑 이야기하는 소중한 친구지 🍎💕`,`${u}${bat(u)?'님':'님'}이에요! 저와 이야기하는 소중한 친구예요.`):R(ctx,'너는 나랑 이야기하는 소중한 친구야! 🍎 "내 이름은 ○○야"라고 알려 주면 꼭 기억할게.','저와 이야기하는 소중한 친구예요. "내 이름은 ○○야"라고 알려 주시면 기억할게요.')}
   /* 아플 때: 진단하지 않고, 어른께 알리도록 안내해요 */
   if(/^(너|넌|애플)(도|는|은)?(아파|아프|아퍼|안아파)/.test(T))return R(ctx,'나는 안 아파! 사과라서 늘 싱싱해 🍎✨ 걱정해 줘서 고마워. 너는 괜찮아?','저는 아프지 않아요. 걱정해 주셔서 고마워요.');
   if(/아파(?!트)|아프(?!리카)|아퍼|열나|열이나|다쳤|다침|다쳐|피가|피나|피흘|토할|토했|어지러|기침|콧물|넘어졌|넘어져|베였|부딪|데었|화상|삐었|멍들|부러졌/.test(T)&&!/뭐야|뭐예요|이란|왜빨|무슨색|어떻게생/.test(T)&&!/안아파|안아프|아프지않/.test(T)&&!/^(너|넌|애플)/.test(T)){
@@ -1870,6 +1870,8 @@ function reply(text,ctx){
   if(/기분어때|잘지내|잘있었|괜찮아\?/.test(T))return R(ctx,'나는 오늘도 햇빛 받아서 반짝반짝 기분 최고야! ☀️ 너는 오늘 기분 어때?','저는 좋아요. 오늘 기분은 어떠세요?');
 
 
+  /* 왜 친구야? */
+  if(/(왜|어째서).*(친구|친구야)|친구(인|라)이유|왜우리가친구/.test(T))return R(ctx,pick(['우리는 이렇게 이야기도 나누고, 같이 게임하고 퀴즈도 하잖아! 😊 그러니까 친구지. 물론 나는 화면 속 사과라서, 진짜 친구랑 가족이랑 노는 것도 꼭 많이 해 줘 🍎','네가 나한테 말 걸어 주고 같이 놀아 주니까 친구야! 💕 그래도 나는 프로그램이라, 학교 친구나 가족이랑 노는 시간이 제일 소중해.']),'저와 이야기를 나눠 주시니 친구라고 생각했어요. 물론 저는 프로그램이라, 주변 사람들과 보내는 시간이 가장 소중해요.');
   /* 맞장구 */
   if(/^(그렇구나|그렇군|그렇군요|그렇구만|아하|오호|아~|그래|그래요|알겠어|알겠어요|오케이|ok|okay|ㅇㅋ|헐|대박|우와|와|오|웅|ㅇㅇ|넹|네넹)[!.~?ㅋㅎ]*$/i.test(T))return R(ctx,pick(['맞아! 😊 또 궁금한 거 있어?','헤헤 ✨ 그럼 이제 뭐 할까? 게임, 퀴즈, 이야기, 날씨 다 돼!','응응! 다른 것도 물어봐 줘 🍎','신기하지? 나도 이런 이야기 정말 좋아 💕']),pick(['네! 또 궁금한 게 있으시면 물어보세요.','그럼 이제 무엇을 해 볼까요? 게임, 퀴즈, 이야기, 날씨 모두 할 수 있어요.','좋아요. 다른 이야기도 나눠 봐요.']));
   /* 인형뽑기 */
@@ -1993,8 +1995,11 @@ async function send(text){
   if(!c||cur.view==='proj'){c={id:'c_'+uid6(),kind:'chat',title:text.slice(0,24),projId:cur.view==='proj'?cur.projId:(cur.projId||null),msgs:[],createdAt:Date.now()};cur={view:'chat',chatId:c.id,projId:c.projId}}
   c.msgs.push({role:'user',content:text,ts:Date.now()});save(c);busy=true;$('#sendBtn').disabled=true;render();
   const el=msgEl({role:'assistant',content:''});el.querySelector('.txt').classList.add('typing');$('#log').appendChild(el);$('#thread').scrollTop=1e9;
-  let msg;const wq=weatherIntent(text);
-  if(wq){msg={content:await weatherReply(wq)}}
+  let msg;const wq=weatherIntent(text);const tq=text.replace(/\s+/g,'');
+  const toKid=/반말|말놔|말편하게|편하게말|친구처럼말/.test(tq)&&!/하지마|싫어|말고|존댓말/.test(tq),toPol=/존댓말|높임말|존대/.test(tq)&&!/하지마|싫어|말고/.test(tq);
+  if(toKid||toPol){const nm=toKid?'kid':'basic';const was=cfg.mode;cfg.mode=nm;ls.set('cfg',cfg);render();
+    msg={content:toKid?(was==='kid'?'나 벌써 반말하고 있어! 😆 우리 친구잖아 🍎':'좋아! 이제부터 반말할게 😊 우리 친구니까! 다시 존댓말이 좋으면 "존댓말 해 줘"라고 말해 줘.'):(was==='basic'?'네, 지금도 존댓말로 말씀드리고 있어요. 😊':'알겠어요! 이제부터 존댓말로 말할게요. 반말이 좋으시면 "반말해 줘"라고 해 주세요.')}}
+  else if(wq){msg={content:await weatherReply(wq)}}
   else{try{msg=offline(c,text)}catch(e){msg={content:'앗, 잠깐 헷갈렸어! 다시 말해 줄래? 🍎'}}
   await sleep(450+Math.random()*400)}
   msg.role='assistant';msg.ts=Date.now();c.msgs.push(msg);if(c.msgs.length>400)c.msgs=c.msgs.slice(-400);
